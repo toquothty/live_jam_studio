@@ -1,0 +1,13 @@
+{
+  "name": "live-jam-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Approachable, zero-dropout live-coded browser music studio and 3D neon visualizer",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Live Jam Studio</title>
+  <style>
+    :root {
+      --glass: rgba(12, 10, 26, 0.62);
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: #ff2a85;
+      --cyan: #00f0ff;
+      --gold: #ffe600;
+      --text: #f7f7ff;
+      --muted: rgba(247, 247, 255, 0.62);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070412; color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+    canvas#viz {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    }
+
+    /* Start Overlay */
+    #startOverlay {
+      position: fixed; inset: 0; z-index: 40;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, rgba(25, 10, 52, 0.72), rgba(5, 3, 14, 0.92));
+      backdrop-filter: blur(10px);
+      transition: opacity 0.4s ease;
+    }
+    #startOverlay.hidden { opacity: 0; pointer-events: none; }
+    .hero-badge {
+      font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--cyan); margin-bottom: 14px;
+    }
+    #startOverlay h1 {
+      font-size: clamp(32px, 5vw, 56px); font-weight: 800; letter-spacing: -0.03em;
+      background: linear-gradient(90deg, #ff2a85, #ffe600, #00f0ff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 10px; text-align: center;
+    }
+    #startOverlay p {
+      color: var(--muted); font-size: 15px; max-width: 480px; text-align: center;
+      line-height: 1.5; margin-bottom: 28px;
+    }
+    #startBtn {
+      padding: 16px 38px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.28);
+      background: linear-gradient(135deg, #ff2a85, #8a2be2);
+      color: white; font-size: 16px; font-weight: 700; letter-spacing: 0.04em;
+      cursor: pointer; box-shadow: 0 0 36px rgba(255, 42, 133, 0.55);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    #startBtn:hover { transform: scale(1.05); box-shadow: 0 0 50px rgba(0, 240, 255, 0.65); }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed; top: 18px; left: 18px; right: 18px; z-index: 20;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+      pointer-events: none;
+    }
+    .card {
+      pointer-events: auto;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(14px); border-radius: 16px;
+      padding: 14px 18px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .status-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%; background: #00ff9d;
+      box-shadow: 0 0 10px #00ff9d;
+    }
+    .dot.disconnected { background: #ff4d4d; box-shadow: 0 0 10px #ff4d4d; }
+    .session-title { font-weight: 700; font-size: 15px; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.1); color: var(--cyan); letter-spacing: 0.06em;
+    }
+    .chord-display {
+      display: flex; align-items: baseline; gap: 14px; margin-top: 6px;
+    }
+    #activeChord {
+      font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1;
+      color: var(--gold); text-shadow: 0 0 24px rgba(255, 230, 0, 0.45);
+      min-width: 110px;
+    }
+    .progression-strip {
+      display: flex; gap: 6px; flex-wrap: wrap; max-width: 320px;
+    }
+    .prog-chip {
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 8px;
+      background: rgba(255,255,255,0.06); color: var(--muted);
+      border: 1px solid transparent; transition: all 0.15s ease;
+    }
+    .prog-chip.active {
+      background: rgba(255, 42, 133, 0.25); color: #fff;
+      border-color: rgba(255, 42, 133, 0.7); box-shadow: 0 0 12px rgba(255,42,133,0.4);
+    }
+    .beat-bar {
+      display: flex; gap: 5px; margin-top: 12px;
+    }
+    .step-led {
+      width: 12px; height: 6px; border-radius: 3px;
+      background: rgba(255,255,255,0.12); transition: background 0.05s;
+    }
+    .step-led.downbeat { background: rgba(255,255,255,0.24); }
+    .step-led.on { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+    .step-led.on.downbeat { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+
+    .inst-meta {
+      margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted);
+    }
+    .inst-meta span { background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 6px; }
+
+    /* Live Event Log (Disco Demo Style) */
+    .log-card { width: 320px; max-height: 220px; overflow: hidden; }
+    .log-header {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.14em; color: var(--cyan); margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    #pendingTag {
+      font-size: 10px; color: var(--gold); display: none;
+    }
+    #eventLog {
+      list-style: none; display: flex; flex-direction: column; gap: 6px;
+      font-size: 12px; line-height: 1.35;
+    }
+    #eventLog li {
+      padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.05);
+      border-left: 2px solid var(--accent);
+      animation: fadeSlide 0.25s ease;
+    }
+    #eventLog li .ts { color: var(--muted); font-size: 10px; font-family: monospace; margin-right: 6px; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bottom Studio Deck */
+    .hud-bottom {
+      position: fixed; bottom: 18px; left: 18px; right: 18px; z-index: 20;
+      display: flex; justify-content: center; pointer-events: none;
+    }
+    .deck {
+      pointer-events: auto;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(16px); border-radius: 18px; padding: 12px 18px;
+    }
+    .btn {
+      padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.08); color: var(--text);
+      font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.12s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.16); }
+    .btn.primary { background: linear-gradient(135deg, #ff2a85, #8a2be2); border-color: transparent; }
+    .btn.muted { opacity: 0.38; text-decoration: line-through; background: rgba(0,0,0,0.3); }
+    .stem-group { display: flex; gap: 6px; }
+    .slider-group {
+      display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted);
+    }
+    .slider-group input[type="range"] {
+      width: 82px; accent-color: var(--cyan); cursor: pointer;
+    }
+    .keys-hint {
+      font-size: 11px; color: var(--muted); padding-left: 8px;
+      border-left: 1px solid rgba(255,255,255,0.12);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="viz"></canvas>
+
+  <div id="startOverlay">
+    <div class="hero-badge">Antigravity Live-Coded Music Studio</div>
+    <h1>Live Jam Session</h1>
+    <p>Zero-dropout Web Audio engine + 3D neon visualizer synced live to <code>jam.json</code>. Call out chords, instruments, drops, or vibes in Antigravity and hear changes lock in on the beat.</p>
+    <button id="startBtn">▶ Start Live Audio</button>
+  </div>
+
+  <div class="hud-top">
+    <div class="card">
+      <div class="status-row">
+        <span id="connDot" class="dot"></span>
+        <span id="sessionTitle" class="session-title">Antigravity Disco Session</span>
+        <span id="bpmPill" class="pill">120 BPM</span>
+        <span id="vizPill" class="pill">disco-tunnel</span>
+      </div>
+      <div class="chord-display">
+        <div id="activeChord">Dm7</div>
+        <div id="progStrip" class="progression-strip"></div>
+      </div>
+      <div id="beatBar" class="beat-bar"></div>
+      <div id="instMeta" class="inst-meta"></div>
+    </div>
+
+    <div class="card log-card">
+      <div class="log-header">
+        <span>⚡ Live Patch Log</span>
+        <span id="pendingTag">QUEUED NEXT BEAT...</span>
+      </div>
+      <ul id="eventLog"></ul>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="deck">
+      <button id="playToggle" class="btn primary">▶ Play</button>
+      <div class="stem-group">
+        <button class="btn stem-btn" data-stem="drums">Drums</button>
+        <button class="btn stem-btn" data-stem="perc">Perc</button>
+        <button class="btn stem-btn" data-stem="bass">Bass</button>
+        <button class="btn stem-btn" data-stem="chords">Chords</button>
+        <button class="btn stem-btn" data-stem="lead">Lead</button>
+      </div>
+      <div class="slider-group">
+        <label>Filter</label>
+        <input id="filterSlider" type="range" min="300" max="16000" value="14000" />
+      </div>
+      <div class="slider-group">
+        <label>Reverb</label>
+        <input id="reverbSlider" type="range" min="0" max="0.85" step="0.01" value="0.28" />
+      </div>
+      <div class="slider-group">
+        <label>Vol</label>
+        <input id="volSlider" type="range" min="0" max="1" step="0.01" value="0.85" />
+      </div>
+      <div class="keys-hint">Keys <strong>A–K</strong> jam live</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { LiveAudioEngine } from './audio-engine.js';
+    import { NeonVisualizer } from './visualizer.js';
+
+    const beatBar = document.getElementById('beatBar');
+    for (let i = 0; i < 16; i++) {
+      const led = document.createElement('div');
+      led.className = 'step-led' + (i % 4 === 0 ? ' downbeat' : '');
+      beatBar.appendChild(led);
+    }
+    const stepLeds = Array.from(beatBar.children);
+
+    const activeChordEl = document.getElementById('activeChord');
+    const progStripEl = document.getElementById('progStrip');
+    const sessionTitleEl = document.getElementById('sessionTitle');
+    const bpmPillEl = document.getElementById('bpmPill');
+    const vizPillEl = document.getElementById('vizPill');
+    const instMetaEl = document.getElementById('instMeta');
+    const eventLogEl = document.getElementById('eventLog');
+    const pendingTagEl = document.getElementById('pendingTag');
+    const connDotEl = document.getElementById('connDot');
+    const playToggleBtn = document.getElementById('playToggle');
+    const startOverlay = document.getElementById('startOverlay');
+    const startBtn = document.getElementById('startBtn');
+
+    function pushLog(msg) {
+      const now = new Date();
+      const ts = now.toTimeString().slice(0, 8);
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="ts">${ts}</span>${msg}`;
+      eventLogEl.prepend(li);
+      while (eventLogEl.children.length > 6) {
+        eventLogEl.removeChild(eventLogEl.lastChild);
+      }
+    }
+
+    function renderJamMeta(jam) {
+      sessionTitleEl.textContent = jam.title || 'Live Jam Session';
+      bpmPillEl.textContent = `${jam.bpm || 120} BPM`;
+      vizPillEl.textContent = jam.visuals?.mode || 'disco-tunnel';
+
+      progStripEl.innerHTML = '';
+      (jam.progression || []).forEach((p, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'prog-chip';
+        chip.dataset.idx = String(idx);
+        chip.textContent = p.chord;
+        progStripEl.appendChild(chip);
+      });
+
+      const tags = [
+        `Chords: ${jam.chords?.instrument || 'rhodes'}`,
+        `Bass: ${jam.bass?.instrument || 'disco-octave'}`,
+        `Lead: ${jam.lead?.instrument || 'disco-lead'}`,
+      ];
+      instMetaEl.innerHTML = tags.map((t) => `<span>${t}</span>`).join('');
+    }
+
+    let visualizer;
+    const engine = new LiveAudioEngine({
+      onStep: ({ step, chord, chordIndex, pending }) => {
+        activeChordEl.textContent = chord;
+        pendingTagEl.style.display = pending ? 'inline' : 'none';
+        stepLeds.forEach((el, i) => el.classList.toggle('on', i === step));
+        Array.from(progStripEl.children).forEach((chip, i) => {
+          chip.classList.toggle('active', i === chordIndex);
+        });
+      },
+      onTrigger: (ev) => {
+        if (visualizer) visualizer.onTrigger(ev);
+      },
+      onPatchApplied: (jam, isInitial) => {
+        renderJamMeta(jam);
+        if (visualizer) visualizer.setConfig(jam.visuals);
+        pendingTagEl.style.display = 'none';
+        pushLog(jam.patchNote || (isInitial ? 'Connected to live session' : 'Live patch applied'));
+      },
+    });
+
+    visualizer = new NeonVisualizer(document.getElementById('viz'), () => engine.analyser);
+
+    // Connect SSE live stream from server.mjs
+    let initialLoaded = false;
+    function connectSSE() {
+      const es = new EventSource('/events');
+      es.onopen = () => {
+        connDotEl.classList.remove('disconnected');
+      };
+      es.addEventListener('jam', (e) => {
+        const { jam } = JSON.parse(e.data);
+        const res = engine.setJam(jam, !initialLoaded);
+        initialLoaded = true;
+        if (res.queued) {
+          pendingTagEl.style.display = 'inline';
+        }
+      });
+      es.onerror = () => {
+        connDotEl.classList.add('disconnected');
+      };
+    }
+    connectSSE();
+
+    // Audio start / toggle
+    async function togglePlay() {
+      if (!engine.isPlaying) {
+        await engine.start();
+        startOverlay.classList.add('hidden');
+        playToggleBtn.textContent = '⏸ Pause';
+      } else {
+        engine.stop();
+        playToggleBtn.textContent = '▶ Play';
+      }
+    }
+    startBtn.addEventListener('click', togglePlay);
+    playToggleBtn.addEventListener('click', togglePlay);
+
+    // Stem mutes
+    document.querySelectorAll('.stem-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const stem = btn.dataset.stem;
+        const muted = btn.classList.toggle('muted');
+        engine.setMute(stem, muted);
+      });
+    });
+
+    // Live manual sliders
+    document.getElementById('filterSlider').addEventListener('input', (e) => {
+      engine.setOverride('filterCutoff', Number(e.target.value));
+    });
+    document.getElementById('reverbSlider').addEventListener('input', (e) => {
+      engine.setOverride('reverb', Number(e.target.value));
+    });
+    document.getElementById('volSlider').addEventListener('input', (e) => {
+      engine.setOverride('volume', Number(e.target.value));
+    });
+
+    // Computer keyboard live jamming (D minor / C major pentatonic / chromatic)
+    const KEY_MIDI = {
+      a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66,
+      g: 67, y: 68, h: 69, u: 70, j: 71, k: 72, o: 73, l: 74,
+    };
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+        return;
+      }
+      const midi = KEY_MIDI[e.key.toLowerCase()];
+      if (midi) {
+        engine.init();
+        engine.playManualNote(midi, 0.45);
+      }
+    });
+  </script>
+</body>
+</html>

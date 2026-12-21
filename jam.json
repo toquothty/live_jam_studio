@@ -1,0 +1,81 @@
+{
+  "title": "Antigravity Disco Session",
+  "patchNote": "Initial 70s neon disco groove — Dm7 to Fmaj7 to G9 to Am7",
+  "quantize": "beat",
+  "bpm": 120,
+  "swing": 0.08,
+  "master": {
+    "volume": 0.85,
+    "filterCutoff": 14000,
+    "filterResonance": 1.2,
+    "reverb": 0.28,
+    "delay": 0.22,
+    "sidechain": 0.45
+  },
+  "progression": [
+    { "chord": "Dm7", "bars": 1 },
+    { "chord": "Fmaj7", "bars": 1 },
+    { "chord": "G9", "bars": 1 },
+    { "chord": "Am7", "bars": 1 }
+  ],
+  "drums": {
+    "enabled": true,
+    "volume": 0.9,
+    "patterns": {
+      "kick":       "X...X...X...X...",
+      "snare":      "....x.......x...",
+      "clap":       "....X.......X...",
+      "hat":        "..x...x...x...x.",
+      "openHat":    "..X...x...X...x.",
+      "tambourine": "x.x.X.x.x.x.X.x.",
+      "shaker":     "................",
+      "cowbell":    "................",
+      "rim":        "................"
+    }
+  },
+  "bass": {
+    "enabled": true,
+    "instrument": "disco-octave",
+    "volume": 0.82,
+    "octave": 2,
+    "filterCutoff": 1800,
+    "pattern": [
+      { "step": 0,  "degree": 0, "oct": 0, "dur": 0.45, "vel": 0.95 },
+      { "step": 2,  "degree": 0, "oct": 1, "dur": 0.4,  "vel": 0.85 },
+      { "step": 4,  "degree": 0, "oct": 0, "dur": 0.45, "vel": 0.9 },
+      { "step": 6,  "degree": 0, "oct": 1, "dur": 0.4,  "vel": 0.85 },
+      { "step": 8,  "degree": 0, "oct": 0, "dur": 0.45, "vel": 0.95 },
+      { "step": 10, "degree": 0, "oct": 1, "dur": 0.4,  "vel": 0.8 },
+      { "step": 12, "degree": 2, "oct": 0, "dur": 0.45, "vel": 0.9 },
+      { "step": 14, "degree": 3, "oct": 0, "dur": 0.45, "vel": 0.85 }
+    ]
+  },
+  "chords": {
+    "enabled": true,
+    "instrument": "rhodes",
+    "volume": 0.68,
+    "octave": 4,
+    "rhythm": "X..x..X...x..x..",
+    "duration": 0.7
+  },
+  "lead": {
+    "enabled": true,
+    "instrument": "disco-strings",
+    "volume": 0.55,
+    "octave": 5,
+    "mode": "arp",
+    "pattern": [
+      { "step": 0,  "degree": 2, "oct": 0, "dur": 1.2, "vel": 0.75 },
+      { "step": 6,  "degree": 3, "oct": 0, "dur": 0.8, "vel": 0.7 },
+      { "step": 10, "degree": 1, "oct": 1, "dur": 0.9, "vel": 0.8 },
+      { "step": 14, "degree": 0, "oct": 1, "dur": 0.6, "vel": 0.72 }
+    ]
+  },
+  "visuals": {
+    "mode": "disco-tunnel",
+    "palette": ["#ff2a85", "#00f0ff", "#ffe600", "#8a2be2"],
+    "bg": "#070412",
+    "speed": 1.0,
+    "intensity": 1.0
+  }
+}
