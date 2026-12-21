@@ -173,6 +173,108 @@
       font-size: 11px; color: var(--muted); padding-left: 8px;
       border-left: 1px solid rgba(255,255,255,0.12);
     }
+
+    /* 12-Pad Bar Progression Grid */
+    .grid-wrap {
+      position: fixed; left: 50%; top: 53%; transform: translate(-50%, -50%);
+      z-index: 15; width: min(1040px, calc(100vw - 36px));
+      pointer-events: auto;
+      background: rgba(10, 8, 20, 0.56);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 20px; padding: 14px 16px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .grid-wrap.collapsed { opacity: 0; pointer-events: none; transform: translate(-50%, -46%) scale(0.98); }
+    .grid-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .grid-title {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .grid-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .mode-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06);
+      color: var(--muted); cursor: pointer; transition: all 0.14s;
+    }
+    .mode-btn.active {
+      background: rgba(255, 179, 71, 0.24); color: #fff;
+      border-color: rgba(255, 209, 102, 0.8); box-shadow: 0 0 14px rgba(255, 179, 71, 0.35);
+    }
+    .chain-strip {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+      font-size: 11px; color: var(--muted);
+    }
+    .chain-pill {
+      padding: 3px 8px; border-radius: 6px; font-weight: 700;
+      background: rgba(78, 205, 196, 0.18); color: #a8fff9;
+      border: 1px solid rgba(78, 205, 196, 0.45); cursor: pointer;
+    }
+    .prog-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    }
+    @media (max-width: 820px) {
+      .prog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .pad {
+      position: relative; overflow: hidden; text-align: left;
+      padding: 10px 11px 12px; border-radius: 13px;
+      border: 1px solid rgba(255,255,255,0.11);
+      background: rgba(255,255,255,0.045); color: var(--text);
+      cursor: pointer; transition: transform 0.12s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .pad:hover { background: rgba(255,255,255,0.09); transform: translateY(-1px); }
+    .pad.active {
+      background: rgba(255, 179, 71, 0.16);
+      border-color: rgba(255, 209, 102, 0.85);
+      box-shadow: 0 0 22px rgba(255, 179, 71, 0.25);
+    }
+    .pad.queued {
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+      animation: queuePulse 0.6s ease-in-out infinite alternate;
+    }
+    @keyframes queuePulse {
+      from { background: rgba(0, 240, 255, 0.08); }
+      to { background: rgba(0, 240, 255, 0.2); }
+    }
+    .pad-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px;
+    }
+    .pad-num { font-size: 10px; font-weight: 800; color: var(--muted); font-family: monospace; }
+    .pad-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pad-chain-btn {
+      font-size: 11px; font-weight: 800; width: 20px; height: 20px; line-height: 18px;
+      text-align: center; border-radius: 6px; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.28); color: var(--muted);
+      cursor: pointer; transition: all 0.12s;
+    }
+    .pad-chain-btn:hover { color: #fff; border-color: rgba(255,255,255,0.45); }
+    .pad-chain-btn.in-chain {
+      background: rgba(78, 205, 196, 0.28); color: #fff; border-color: rgba(78, 205, 196, 0.8);
+    }
+    .pad-tag { font-size: 10px; color: var(--muted); margin-bottom: 7px; letter-spacing: 0.02em; }
+    .pad-chords { display: flex; gap: 4px; flex-wrap: nowrap; }
+    .pad-chord {
+      flex: 1; text-align: center; font-size: 11px; font-weight: 700;
+      padding: 4px 2px; border-radius: 6px;
+      background: rgba(255,255,255,0.06); color: rgba(247,247,255,0.78);
+      transition: all 0.1s;
+    }
+    .pad-chord.now {
+      background: var(--gold); color: #16100a;
+      box-shadow: 0 0 10px rgba(255, 230, 0, 0.5);
+    }
+    .pad-progress {
+      position: absolute; left: 0; bottom: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #ffb347, #ffd166);
+      transition: width 0.15s linear;
+    }
   </style>
 </head>
 <body>
@@ -210,9 +312,26 @@
     </div>
   </div>
 
+  <div id="gridWrap" class="grid-wrap">
+    <div class="grid-header">
+      <div class="grid-title">
+        <span>🎸 12 Bar Progressions</span>
+        <span id="gridHint" style="color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;">Click a pad to switch on the next bar</span>
+      </div>
+      <div class="grid-controls">
+        <button id="loopPadBtn" class="mode-btn active">🔁 Loop Pad</button>
+        <button id="playSeqBtn" class="mode-btn">➡ Play Sequence</button>
+        <div id="chainStrip" class="chain-strip"></div>
+        <button id="clearChainBtn" class="mode-btn" style="display:none;">Clear</button>
+      </div>
+    </div>
+    <div id="progGrid" class="prog-grid"></div>
+  </div>
+
   <div class="hud-bottom">
     <div class="deck">
       <button id="playToggle" class="btn primary">▶ Play</button>
+      <button id="gridToggle" class="btn">Grid</button>
       <div class="stem-group">
         <button class="btn stem-btn" data-stem="drums">Drums</button>
         <button class="btn stem-btn" data-stem="perc">Perc</button>
@@ -258,8 +377,135 @@
     const pendingTagEl = document.getElementById('pendingTag');
     const connDotEl = document.getElementById('connDot');
     const playToggleBtn = document.getElementById('playToggle');
+    const gridToggleBtn = document.getElementById('gridToggle');
+    const gridWrapEl = document.getElementById('gridWrap');
+    const progGridEl = document.getElementById('progGrid');
+    const loopPadBtn = document.getElementById('loopPadBtn');
+    const playSeqBtn = document.getElementById('playSeqBtn');
+    const chainStripEl = document.getElementById('chainStrip');
+    const clearChainBtn = document.getElementById('clearChainBtn');
     const startOverlay = document.getElementById('startOverlay');
     const startBtn = document.getElementById('startBtn');
+
+    let currentSections = [];
+    let songChain = [];
+    let activeSectionIdx = 0;
+    let pendingSectionIdx = null;
+
+    function renderChainStrip() {
+      chainStripEl.innerHTML = '';
+      clearChainBtn.style.display = songChain.length ? 'inline-block' : 'none';
+      if (!songChain.length) return;
+      const label = document.createElement('span');
+      label.textContent = 'Chain:';
+      chainStripEl.appendChild(label);
+      songChain.forEach((secIdx, pos) => {
+        const pill = document.createElement('span');
+        pill.className = 'chain-pill';
+        pill.textContent = `${String(secIdx + 1).padStart(2, '0')}`;
+        pill.title = 'Click to remove from chain';
+        pill.addEventListener('click', () => {
+          songChain.splice(pos, 1);
+          engine.setSongChain(songChain);
+          renderChainStrip();
+          updatePadStates();
+        });
+        chainStripEl.appendChild(pill);
+      });
+    }
+
+    function updatePadStates(chordIndex = -1, barPos = 0, totalBars = 4) {
+      Array.from(progGridEl.children).forEach((pad, idx) => {
+        const isActive = idx === activeSectionIdx;
+        const isQueued = idx === pendingSectionIdx;
+        pad.classList.toggle('active', isActive);
+        pad.classList.toggle('queued', isQueued);
+        const chainBtn = pad.querySelector('.pad-chain-btn');
+        if (chainBtn) {
+          const inChain = songChain.includes(idx);
+          chainBtn.classList.toggle('in-chain', inChain);
+          chainBtn.textContent = inChain ? '✓' : '+';
+        }
+        const barFill = pad.querySelector('.pad-progress');
+        if (barFill) {
+          barFill.style.width = isActive ? `${Math.round(((barPos + 1) / Math.max(1, totalBars)) * 100)}%` : '0%';
+        }
+        pad.querySelectorAll('.pad-chord').forEach((cEl, ci) => {
+          cEl.classList.toggle('now', isActive && ci === chordIndex);
+        });
+      });
+    }
+
+    function renderSectionsGrid(sections) {
+      currentSections = Array.isArray(sections) ? sections : [];
+      progGridEl.innerHTML = '';
+      currentSections.forEach((sec, idx) => {
+        const pad = document.createElement('div');
+        pad.className = 'pad';
+        const num = String(idx + 1).padStart(2, '0');
+        const chordsHtml = (sec.progression || [])
+          .map((p) => `<span class="pad-chord">${p.chord}</span>`)
+          .join('');
+        pad.innerHTML = `
+          <div class="pad-top">
+            <div style="display:flex;align-items:baseline;gap:6px;min-width:0;">
+              <span class="pad-num">${num}</span>
+              <span class="pad-name">${sec.name || `Bar Set ${num}`}</span>
+            </div>
+            <button class="pad-chain-btn" title="Add/remove in song loop chain">+</button>
+          </div>
+          <div class="pad-tag">${sec.tag || ''}</div>
+          <div class="pad-chords">${chordsHtml}</div>
+          <div class="pad-progress"></div>
+        `;
+        pad.addEventListener('click', (e) => {
+          if (e.target.classList.contains('pad-chain-btn')) {
+            e.stopPropagation();
+            if (songChain.includes(idx)) {
+              songChain = songChain.filter((i) => i !== idx);
+            } else {
+              songChain.push(idx);
+              // Automatically switch to sequence mode when chaining multiple pads
+              if (songChain.length >= 2) {
+                engine.setLoopMode('sequence');
+                loopPadBtn.classList.remove('active');
+                playSeqBtn.classList.add('active');
+              }
+            }
+            engine.setSongChain(songChain);
+            renderChainStrip();
+            updatePadStates();
+            return;
+          }
+          engine.selectSection(idx);
+          pushLog(`Queued pad ${num}: ${sec.name || 'Progression'}`);
+        });
+        progGridEl.appendChild(pad);
+      });
+      updatePadStates();
+    }
+
+    loopPadBtn.addEventListener('click', () => {
+      engine.setLoopMode('loop');
+      loopPadBtn.classList.add('active');
+      playSeqBtn.classList.remove('active');
+      pushLog('Mode: Loop active pad');
+    });
+    playSeqBtn.addEventListener('click', () => {
+      engine.setLoopMode('sequence');
+      playSeqBtn.classList.add('active');
+      loopPadBtn.classList.remove('active');
+      pushLog(songChain.length ? 'Mode: Play custom chain' : 'Mode: Play all 12 pads in order');
+    });
+    clearChainBtn.addEventListener('click', () => {
+      songChain = [];
+      engine.setSongChain(songChain);
+      renderChainStrip();
+      updatePadStates();
+    });
+    gridToggleBtn.addEventListener('click', () => {
+      gridWrapEl.classList.toggle('collapsed');
+    });
 
     function pushLog(msg) {
       const now = new Date();
@@ -287,27 +533,52 @@
       });
 
       const tags = [
-        `Chords: ${jam.chords?.instrument || 'rhodes'}`,
+        `Chords: ${jam.chords?.enabled === false ? 'off' : (jam.chords?.instrument || 'rhodes')}`,
         `Bass: ${jam.bass?.instrument || 'disco-octave'}`,
         `Lead: ${jam.lead?.instrument || 'disco-lead'}`,
+        `Drums: ${jam.drums?.enabled === false ? 'off' : 'on'}`,
       ];
       instMetaEl.innerHTML = tags.map((t) => `<span>${t}</span>`).join('');
+      if (Array.isArray(jam.sections) && jam.sections.length) {
+        renderSectionsGrid(jam.sections);
+      }
     }
 
     let visualizer;
     const engine = new LiveAudioEngine({
-      onStep: ({ step, chord, chordIndex, pending }) => {
+      onStep: ({ step, chord, chordIndex, pending, sectionIdx, pendingSectionIdx: pIdx, barPos, totalBars }) => {
         activeChordEl.textContent = chord;
+        activeSectionIdx = sectionIdx ?? activeSectionIdx;
+        pendingSectionIdx = pIdx ?? null;
         pendingTagEl.style.display = pending ? 'inline' : 'none';
         stepLeds.forEach((el, i) => el.classList.toggle('on', i === step));
-        Array.from(progStripEl.children).forEach((chip, i) => {
-          chip.classList.toggle('active', i === chordIndex);
-        });
+        const sec = currentSections[activeSectionIdx];
+        if (sec?.progression) {
+          progStripEl.innerHTML = sec.progression
+            .map((p, i) => `<span class="prog-chip${i === chordIndex ? ' active' : ''}">${p.chord}</span>`)
+            .join('');
+        } else {
+          Array.from(progStripEl.children).forEach((chip, i) => {
+            chip.classList.toggle('active', i === chordIndex);
+          });
+        }
+        updatePadStates(chordIndex, barPos, totalBars);
+      },
+      onSectionChange: ({ active, pending }) => {
+        activeSectionIdx = active;
+        pendingSectionIdx = pending;
+        const sec = currentSections[active];
+        if (sec && pending === null) {
+          pushLog(`Playing ${String(active + 1).padStart(2, '0')} ${sec.name}`);
+        }
+        updatePadStates();
       },
       onTrigger: (ev) => {
         if (visualizer) visualizer.onTrigger(ev);
       },
       onPatchApplied: (jam, isInitial) => {
+        activeSectionIdx = engine.activeSectionIdx;
+        pendingSectionIdx = engine.pendingSectionIdx;
         renderJamMeta(jam);
         if (visualizer) visualizer.setConfig(jam.visuals);
         pendingTagEl.style.display = 'none';

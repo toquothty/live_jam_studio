@@ -111,7 +111,7 @@ function parseStepVelocity(ch) {
 }
 
 export class LiveAudioEngine {
-  constructor({ onStep, onTrigger, onPatchApplied } = {}) {
+  constructor({ onStep, onTrigger, onPatchApplied, onSectionChange } = {}) {
     this.ctx = null;
     this.isPlaying = false;
     this.jam = null;
@@ -120,6 +120,15 @@ export class LiveAudioEngine {
     this.onStep = onStep || (() => {});
     this.onTrigger = onTrigger || (() => {});
     this.onPatchApplied = onPatchApplied || (() => {});
+    this.onSectionChange = onSectionChange || (() => {});
+
+    // Section / bar progression grid state
+    this.activeSectionIdx = 0;
+    this.pendingSectionIdx = null;
+    this.loopMode = 'loop'; // 'loop' | 'sequence'
+    this.songChain = []; // empty = cycle all sections in order
+    this.chainPos = 0;
+    this.sectionBar = 0;
 
     this.mutes = {
       drums: false,
@@ -254,6 +263,12 @@ export class LiveAudioEngine {
     if (!this.jam || isInitial || !this.isPlaying || newJam.quantize === 'now') {
       this.jam = newJam;
       this.pendingJam = null;
+      if (isInitial && typeof newJam.activeSection === 'number') {
+        this.activeSectionIdx = newJam.activeSection;
+      }
+      if (isInitial && newJam.loopMode) {
+        this.loopMode = newJam.loopMode;
+      }
       this._applyContinuousParams(newJam, isInitial);
       this.onPatchApplied(newJam, isInitial);
       return { queued: false };
@@ -262,6 +277,49 @@ export class LiveAudioEngine {
     this._applyContinuousParams(newJam, false);
     this.pendingJam = newJam;
     return { queued: true, quantize: newJam.quantize || 'beat' };
+  }
+
+  selectSection(index, immediate = false) {
+    const sections = this.jam?.sections;
+    if (!sections || !sections.length) return;
+    const clamped = Math.max(0, Math.min(sections.length - 1, index));
+    if (!this.isPlaying || immediate) {
+      this.activeSectionIdx = clamped;
+      this.pendingSectionIdx = null;
+      this.sectionBar = 0;
+      this.barIndex = 0;
+      const chainIdx = this.songChain.indexOf(clamped);
+      if (chainIdx !== -1) this.chainPos = chainIdx;
+      this.onSectionChange({ active: clamped, pending: null, sectionBar: 0 });
+      return;
+    }
+    this.pendingSectionIdx = clamped;
+    this.onSectionChange({ active: this.activeSectionIdx, pending: clamped, sectionBar: this.sectionBar });
+  }
+
+  setLoopMode(mode) {
+    this.loopMode = mode === 'sequence' ? 'sequence' : 'loop';
+  }
+
+  setSongChain(chain) {
+    this.songChain = Array.isArray(chain) ? [...chain] : [];
+    const idx = this.songChain.indexOf(this.activeSectionIdx);
+    this.chainPos = idx === -1 ? 0 : idx;
+  }
+
+  _getActiveProgression() {
+    const sections = this.jam?.sections;
+    if (sections && sections.length) {
+      const idx = Math.max(0, Math.min(sections.length - 1, this.activeSectionIdx));
+      if (sections[idx]?.progression?.length) return sections[idx].progression;
+    }
+    return this.jam?.progression || [{ chord: 'G', bars: 1 }];
+  }
+
+  _getTotalBars(prog) {
+    let total = 0;
+    for (const p of prog) total += p.bars || 1;
+    return Math.max(1, total);
   }
 
   _applyContinuousParams(jam, immediate = false) {
@@ -306,6 +364,7 @@ export class LiveAudioEngine {
     this.isPlaying = true;
     this.currentStep = 0;
     this.barIndex = 0;
+    this.sectionBar = 0;
     this.nextNoteTime = this.ctx.currentTime + 0.06;
     this.timerId = setInterval(() => this._scheduler(), 25);
   }
@@ -319,18 +378,16 @@ export class LiveAudioEngine {
   }
 
   _getCurrentChordEntry(barIdx) {
-    const prog = this.jam?.progression;
-    if (!prog || !prog.length) return { chord: 'Dm7', bars: 1, index: 0 };
-    let totalBars = 0;
-    for (const p of prog) totalBars += p.bars || 1;
-    const pos = barIdx % Math.max(1, totalBars);
+    const prog = this._getActiveProgression();
+    const totalBars = this._getTotalBars(prog);
+    const pos = barIdx % totalBars;
     let acc = 0;
     for (let i = 0; i < prog.length; i++) {
       const b = prog[i].bars || 1;
-      if (pos < acc + b) return { chord: prog[i].chord, bars: b, index: i };
+      if (pos < acc + b) return { chord: prog[i].chord, bars: b, index: i, pos, totalBars };
       acc += b;
     }
-    return { chord: prog[0].chord, bars: 1, index: 0 };
+    return { chord: prog[0].chord, bars: 1, index: 0, pos: 0, totalBars };
   }
 
   _scheduler() {
@@ -350,7 +407,32 @@ export class LiveAudioEngine {
         }
       }
 
-      this._scheduleStep(this.currentStep, this.barIndex, this.nextNoteTime);
+      // Check bar-quantized section switch or sequence advance at start of bar
+      if (this.currentStep === 0) {
+        const sections = this.jam?.sections || [];
+        if (this.pendingSectionIdx !== null && sections.length) {
+          this.activeSectionIdx = Math.max(0, Math.min(sections.length - 1, this.pendingSectionIdx));
+          this.pendingSectionIdx = null;
+          this.sectionBar = 0;
+          const ci = this.songChain.indexOf(this.activeSectionIdx);
+          if (ci !== -1) this.chainPos = ci;
+          this.onSectionChange({ active: this.activeSectionIdx, pending: null, sectionBar: 0 });
+        } else if (this.loopMode === 'sequence' && sections.length) {
+          const totalBars = this._getTotalBars(this._getActiveProgression());
+          if (this.sectionBar >= totalBars) {
+            this.sectionBar = 0;
+            if (this.songChain.length > 0) {
+              this.chainPos = (this.chainPos + 1) % this.songChain.length;
+              this.activeSectionIdx = this.songChain[this.chainPos] % sections.length;
+            } else {
+              this.activeSectionIdx = (this.activeSectionIdx + 1) % sections.length;
+            }
+            this.onSectionChange({ active: this.activeSectionIdx, pending: null, sectionBar: 0 });
+          }
+        }
+      }
+
+      this._scheduleStep(this.currentStep, this.sectionBar, this.nextNoteTime);
       this._advanceStep();
     }
   }
@@ -368,6 +450,7 @@ export class LiveAudioEngine {
     if (this.currentStep >= 16) {
       this.currentStep = 0;
       this.barIndex++;
+      this.sectionBar++;
     }
   }
 
@@ -386,8 +469,12 @@ export class LiveAudioEngine {
         step,
         beat: Math.floor(step / 4),
         bar: barIdx,
+        sectionIdx: this.activeSectionIdx,
+        pendingSectionIdx: this.pendingSectionIdx,
         chord: chordEntry.chord,
         chordIndex: chordEntry.index,
+        barPos: chordEntry.pos,
+        totalBars: chordEntry.totalBars,
         pending: Boolean(this.pendingJam),
       });
     }, delayMs);
@@ -675,8 +762,77 @@ export class LiveAudioEngine {
     }
   }
 
+  // ==================== KARPLUS-STRONG GUITAR ====================
+  _playGuitarPluck(midi, time, dur, vel, { brightness = 0.48, damping = 0.994, isBass = false } = {}) {
+    const ctx = this.ctx;
+    const freq = midiToFreq(midi);
+    const totalDur = Math.min(3.5, Math.max(0.6, dur + (isBass ? 1.1 : 0.9)));
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * totalDur);
+    const buf = ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+
+    // Delay line length = 1 period of fundamental
+    const period = Math.max(2, Math.round(sr / freq));
+    const ring = new Float32Array(period);
+    // Warm finger-plucked initial excitation (band-limited noise)
+    let lp = 0;
+    for (let i = 0; i < period; i++) {
+      const n = Math.random() * 2 - 1;
+      lp = lp + (n - lp) * (isBass ? brightness * 0.65 : brightness);
+      ring[i] = lp;
+    }
+
+    let idx = 0;
+    let prev = 0;
+    const damp = isBass ? Math.min(0.9965, damping + 0.002) : damping;
+    for (let i = 0; i < len; i++) {
+      const sample = ring[idx];
+      data[i] = sample;
+      // Low-pass averaging feedback mimics string energy loss on acoustic wood
+      const next = (sample + prev) * 0.5 * damp;
+      prev = sample;
+      ring[idx] = next;
+      idx++;
+      if (idx >= period) idx = 0;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    // Gentle acoustic guitar body warmth
+    const body = ctx.createBiquadFilter();
+    body.type = 'peaking';
+    body.frequency.value = isBass ? 115 : 220;
+    body.Q.value = 1.6;
+    body.gain.value = isBass ? 4.5 : 2.5;
+
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = isBass ? 2200 : 4800;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, time);
+    g.gain.linearRampToValueAtTime(vel * (isBass ? 0.92 : 0.78), time + 0.006);
+    g.gain.setValueAtTime(vel * (isBass ? 0.85 : 0.7), time + Math.max(0.05, totalDur * 0.55));
+    g.gain.exponentialRampToValueAtTime(0.001, time + totalDur);
+
+    src.connect(body);
+    body.connect(tone);
+    tone.connect(g);
+    g.connect(this.musicBus);
+    g.connect(this.reverbSend);
+
+    src.start(time);
+    src.stop(time + totalDur + 0.05);
+  }
+
   // ==================== BASS SYNTHESIS ====================
   _playBass(instrument, midi, time, dur, vel, cutoff = 1800) {
+    if (instrument === 'acoustic-guitar') {
+      this._playGuitarPluck(midi, time, dur, vel, { brightness: 0.42, damping: 0.9955, isBass: true });
+      return;
+    }
     const ctx = this.ctx;
     const freq = midiToFreq(midi);
     const osc1 = ctx.createOscillator();
@@ -769,6 +925,11 @@ export class LiveAudioEngine {
     out.connect(this.musicBus);
     out.connect(this.reverbSend);
     if (sendToDelay) out.connect(this.delaySend);
+
+    if (instrument === 'acoustic-guitar') {
+      this._playGuitarPluck(midi, time, dur, vel, { brightness: 0.54, damping: 0.9935, isBass: false });
+      return;
+    }
 
     if (instrument === 'rhodes') {
       // Warm FM Electric Piano

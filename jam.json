@@ -1,33 +1,157 @@
 {
-  "title": "Antigravity Disco Session",
-  "patchNote": "Initial 70s neon disco groove — Dm7 to Fmaj7 to G9 to Am7",
-  "quantize": "beat",
-  "bpm": 120,
-  "swing": 0.08,
+  "title": "Fireside Fingerpicking",
+  "patchNote": "Added 12-pad bar progression grid with loop & song chaining",
+  "quantize": "bar",
+  "bpm": 92,
+  "swing": 0.04,
   "master": {
-    "volume": 0.85,
-    "filterCutoff": 14000,
-    "filterResonance": 1.2,
-    "reverb": 0.28,
-    "delay": 0.22,
-    "sidechain": 0.45
+    "volume": 0.88,
+    "filterCutoff": 15000,
+    "filterResonance": 0.9,
+    "reverb": 0.36,
+    "delay": 0.1,
+    "sidechain": 0.0
   },
   "progression": [
-    { "chord": "Dm7", "bars": 1 },
-    { "chord": "Fmaj7", "bars": 1 },
-    { "chord": "G9", "bars": 1 },
-    { "chord": "Am7", "bars": 1 }
+    { "chord": "G", "bars": 1 },
+    { "chord": "Em7", "bars": 1 },
+    { "chord": "Cadd9", "bars": 1 },
+    { "chord": "D7sus4", "bars": 1 }
+  ],
+  "activeSection": 0,
+  "loopMode": "loop",
+  "sections": [
+    {
+      "name": "Campfire Folk",
+      "tag": "I–vi–IV–V",
+      "progression": [
+        { "chord": "G", "bars": 1 },
+        { "chord": "Em7", "bars": 1 },
+        { "chord": "Cadd9", "bars": 1 },
+        { "chord": "D7sus4", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Pop Anthem",
+      "tag": "I–V–vi–IV",
+      "progression": [
+        { "chord": "G", "bars": 1 },
+        { "chord": "D", "bars": 1 },
+        { "chord": "Em7", "bars": 1 },
+        { "chord": "Cadd9", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Moody Verse",
+      "tag": "vi–IV–I–V",
+      "progression": [
+        { "chord": "Em7", "bars": 1 },
+        { "chord": "Cadd9", "bars": 1 },
+        { "chord": "G", "bars": 1 },
+        { "chord": "D", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Gentle Lift",
+      "tag": "IV–I–V–vi",
+      "progression": [
+        { "chord": "Cadd9", "bars": 1 },
+        { "chord": "G", "bars": 1 },
+        { "chord": "D", "bars": 1 },
+        { "chord": "Em7", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Golden Chorus",
+      "tag": "I–IV–vi–V",
+      "progression": [
+        { "chord": "G", "bars": 1 },
+        { "chord": "Cadd9", "bars": 1 },
+        { "chord": "Em7", "bars": 1 },
+        { "chord": "D", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Autumn Walk",
+      "tag": "vi–V–IV–I",
+      "progression": [
+        { "chord": "Em7", "bars": 1 },
+        { "chord": "D", "bars": 1 },
+        { "chord": "Cadd9", "bars": 1 },
+        { "chord": "G", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Dreamy 7ths",
+      "tag": "Imaj7–iii–vi–IV",
+      "progression": [
+        { "chord": "Gmaj7", "bars": 1 },
+        { "chord": "Bm7", "bars": 1 },
+        { "chord": "Em7", "bars": 1 },
+        { "chord": "Cmaj7", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Sweet Turn",
+      "tag": "IVmaj7–V7–iii–vi",
+      "progression": [
+        { "chord": "Cmaj7", "bars": 1 },
+        { "chord": "D7", "bars": 1 },
+        { "chord": "Bm7", "bars": 1 },
+        { "chord": "Em7", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Mountain Road",
+      "tag": "I–bVII–IV–I",
+      "progression": [
+        { "chord": "G", "bars": 1 },
+        { "chord": "Fadd9", "bars": 1 },
+        { "chord": "Cadd9", "bars": 1 },
+        { "chord": "G", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Quiet Bridge",
+      "tag": "ii7–V9–Imaj7–vi",
+      "progression": [
+        { "chord": "Am7", "bars": 1 },
+        { "chord": "D9", "bars": 1 },
+        { "chord": "Gmaj7", "bars": 1 },
+        { "chord": "Em7", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Wistful Minor",
+      "tag": "vi–ii–IV–V",
+      "progression": [
+        { "chord": "Em7", "bars": 1 },
+        { "chord": "Am7", "bars": 1 },
+        { "chord": "Cadd9", "bars": 1 },
+        { "chord": "D7sus4", "bars": 1 }
+      ]
+    },
+    {
+      "name": "Big Resolve",
+      "tag": "ii7–IV–Vsus–I",
+      "progression": [
+        { "chord": "Am7", "bars": 1 },
+        { "chord": "Cadd9", "bars": 1 },
+        { "chord": "D7sus4", "bars": 1 },
+        { "chord": "G", "bars": 1 }
+      ]
+    }
   ],
   "drums": {
-    "enabled": true,
-    "volume": 0.9,
+    "enabled": false,
+    "volume": 0.72,
     "patterns": {
-      "kick":       "X...X...X...X...",
-      "snare":      "....x.......x...",
-      "clap":       "....X.......X...",
-      "hat":        "..x...x...x...x.",
-      "openHat":    "..X...x...X...x.",
-      "tambourine": "x.x.X.x.x.x.X.x.",
+      "kick":       "................",
+      "snare":      "................",
+      "clap":       "................",
+      "hat":        "................",
+      "openHat":    "................",
+      "tambourine": "................",
       "shaker":     "................",
       "cowbell":    "................",
       "rim":        "................"
@@ -35,47 +159,47 @@
   },
   "bass": {
     "enabled": true,
-    "instrument": "disco-octave",
-    "volume": 0.82,
+    "instrument": "acoustic-guitar",
+    "volume": 0.85,
     "octave": 2,
-    "filterCutoff": 1800,
+    "filterCutoff": 2400,
     "pattern": [
-      { "step": 0,  "degree": 0, "oct": 0, "dur": 0.45, "vel": 0.95 },
-      { "step": 2,  "degree": 0, "oct": 1, "dur": 0.4,  "vel": 0.85 },
-      { "step": 4,  "degree": 0, "oct": 0, "dur": 0.45, "vel": 0.9 },
-      { "step": 6,  "degree": 0, "oct": 1, "dur": 0.4,  "vel": 0.85 },
-      { "step": 8,  "degree": 0, "oct": 0, "dur": 0.45, "vel": 0.95 },
-      { "step": 10, "degree": 0, "oct": 1, "dur": 0.4,  "vel": 0.8 },
-      { "step": 12, "degree": 2, "oct": 0, "dur": 0.45, "vel": 0.9 },
-      { "step": 14, "degree": 3, "oct": 0, "dur": 0.45, "vel": 0.85 }
+      { "step": 0,  "degree": 0, "oct": 0, "dur": 1.1, "vel": 0.95 },
+      { "step": 4,  "degree": 2, "oct": 0, "dur": 0.95, "vel": 0.74 },
+      { "step": 8,  "degree": 0, "oct": 0, "dur": 1.1, "vel": 0.88 },
+      { "step": 12, "degree": 2, "oct": 0, "dur": 0.95, "vel": 0.72 }
     ]
   },
   "chords": {
-    "enabled": true,
-    "instrument": "rhodes",
-    "volume": 0.68,
-    "octave": 4,
-    "rhythm": "X..x..X...x..x..",
-    "duration": 0.7
+    "enabled": false,
+    "instrument": "acoustic-guitar",
+    "volume": 0.32,
+    "octave": 3,
+    "rhythm": "X...............",
+    "duration": 1.6
   },
   "lead": {
     "enabled": true,
-    "instrument": "disco-strings",
-    "volume": 0.55,
-    "octave": 5,
-    "mode": "arp",
+    "instrument": "acoustic-guitar",
+    "volume": 0.82,
+    "octave": 3,
+    "mode": "fingerpicking",
     "pattern": [
-      { "step": 0,  "degree": 2, "oct": 0, "dur": 1.2, "vel": 0.75 },
-      { "step": 6,  "degree": 3, "oct": 0, "dur": 0.8, "vel": 0.7 },
-      { "step": 10, "degree": 1, "oct": 1, "dur": 0.9, "vel": 0.8 },
-      { "step": 14, "degree": 0, "oct": 1, "dur": 0.6, "vel": 0.72 }
+      { "step": 0,  "degree": 2, "oct": 1, "dur": 1.5, "vel": 0.68 },
+      { "step": 2,  "degree": 1, "oct": 1, "dur": 1.2, "vel": 0.56 },
+      { "step": 4,  "degree": 0, "oct": 1, "dur": 1.3, "vel": 0.62 },
+      { "step": 6,  "degree": 2, "oct": 1, "dur": 1.1, "vel": 0.76 },
+      { "step": 8,  "degree": 1, "oct": 1, "dur": 1.3, "vel": 0.6 },
+      { "step": 10, "degree": 3, "oct": 1, "dur": 1.1, "vel": 0.72 },
+      { "step": 12, "degree": 0, "oct": 1, "dur": 1.3, "vel": 0.58 },
+      { "step": 14, "degree": 1, "oct": 1, "dur": 1.0, "vel": 0.66 }
     ]
   },
   "visuals": {
-    "mode": "disco-tunnel",
-    "palette": ["#ff2a85", "#00f0ff", "#ffe600", "#8a2be2"],
-    "bg": "#070412",
-    "speed": 1.0,
-    "intensity": 1.0
+    "mode": "aurora-waves",
+    "palette": ["#ffb347", "#ff6b6b", "#ffd166", "#4ecdc4"],
+    "bg": "#0e0906",
+    "speed": 0.55,
+    "intensity": 0.75
   }
 }
